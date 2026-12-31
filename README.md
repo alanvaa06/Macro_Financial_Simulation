@@ -1,15 +1,46 @@
+<div align="center">
+
 # Macro-Financial Valuation Lab
 
-> Solow-Swan growth → CAPM → Gordon Growth → Monte Carlo, in one integrated model.
-> Move sliders, watch the **justified forward P/E** update in real time — then ask the model what a market multiple *implies*.
+**Solow-Swan growth → CAPM → Gordon Growth → Monte Carlo, in one integrated model.**<br>
+Move the sliders, watch the **justified forward P/E** update in real time, then ask the model what a market multiple *implies*.
+
+[![CI](https://github.com/alanvaa06/Macro_Financial_Simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/alanvaa06/Macro_Financial_Simulation/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.9%2B-3776ab?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-1.22%2B-013243?logo=numpy&logoColor=white)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-3.5%2B-11557c)
+![Plotly.js](https://img.shields.io/badge/Plotly.js-2.35-3f4f75?logo=plotly&logoColor=white)
+![Version](https://img.shields.io/badge/version-2.0.0-informational)
+
+[Overview](#overview) · [Web interface](#1-web-interface) · [Python package](#2-python-package) · [The math](#3-the-math) · [Conventions](#4-model-conventions-v2--and-why) · [Performance](#5-performance) · [Best practices](#6-best-practices) · [Development](#7-development)
+
+</div>
+
+---
+
+## Overview
 
 An integrated macro-financial valuation framework. Long-run real growth from a Solow-Swan model feeds a CAPM required return, which a Gordon Growth model (single- or two-stage) turns into a justified forward P/E. Around that point estimate you get a tornado sensitivity, a vectorised Monte Carlo distribution, P/E duration, scenario comparison, and inversion (implied technology growth and implied equity risk premium for an observed P/E).
 
-You can use it three ways:
+```mermaid
+flowchart LR
+    A["Solow-Swan<br/>n, g"] -->|"real growth g_real"| B["Risk-free rate<br/>g_real + π + TP"]
+    B -->|"R_f"| C["CAPM<br/>k_e = R_f + β·ERP"]
+    C -->|"k_e"| D["Gordon Growth<br/>single / two-stage"]
+    D --> E["Justified forward P/E<br/>+ P/E duration"]
+    E --> F["Tornado"]
+    E --> G["Monte Carlo"]
+    E --> H["Scenarios"]
+    E --> I["Inversion:<br/>implied g / implied ERP"]
+```
 
-1. **Open `web/index.html` in a browser** — zero install, fully interactive.
-2. **`import economics_models`** — typed Python API for analysts and notebooks.
-3. **Open `EconomicGrowth.ipynb`** — the original research notebook. *Historical reference only*: it predates the v2 model conventions below and its defaults differ from the package.
+### Three ways to use it
+
+| | Entry point | Best for |
+|---|---|---|
+| 🌐 | **Open [`web/index.html`](web/index.html) in a browser** | Zero install, fully interactive |
+| 🐍 | **`import economics_models`** | Typed Python API for analysts and notebooks |
+| 📓 | **Open [`EconomicGrowth.ipynb`](EconomicGrowth.ipynb)** | The original research notebook. *Historical reference only*: it predates the v2 model conventions below and its defaults differ from the package. |
 
 ---
 
@@ -31,10 +62,11 @@ or just open the file. The `web/` folder is self-contained apart from Plotly (pa
 - **Monte Carlo**: live, seeded, vectorised; reports μ, σ, P5–P95 and the **share of invalid draws**; optional ERP uncertainty and inflation/term-premium correlation.
 - **Export JSON**: parameters, valuation, tornado, implied values and Monte Carlo summary in one file.
 - **Parameter sidebar that fits one screen**: the three groups (Solow-Swan, Financial, Monte Carlo) form an exclusive accordion whose collapsed headers show their key values; convergence-path settings sit in a nested "advanced" fold. Every value can be typed as well as dragged, two-stage growth / ERP uncertainty / inflation–term-premium correlation are switches, and on narrow screens the sidebar becomes a drawer.
-- **Latest observed values**: each input carries a note with its most recent observable counterpart (US / S&P 500), its source and as-of date, a ▲ marker on the slider, and a one-click apply; "Use observed" applies them all. Inputs with no observable counterpart say so. The numbers live in `web/observables.js`; `tests/test_observables.py` checks they stay inside the slider ranges.
+- **Latest observed values**: each input carries a note with its most recent observable counterpart (US / S&P 500), its source and as-of date, a ▲ marker on the slider, and a one-click apply; "Use observed" applies them all. Inputs with no observable counterpart say so. The numbers live in [`web/observables.js`](web/observables.js); [`tests/test_observables.py`](tests/test_observables.py) checks they stay inside the slider ranges.
 - Dark / light mode, reset to defaults.
 
-`web/app.js` is a line-for-line port of `src/economics_models/core.py`. Parity is enforced by `tests/test_js_parity.py`, which runs the JS under Node.js on identical inputs (including injected Monte Carlo draws) and compares every number.
+> [!NOTE]
+> [`web/app.js`](web/app.js) is a line-for-line port of [`src/economics_models/core.py`](src/economics_models/core.py). Parity is enforced by [`tests/test_js_parity.py`](tests/test_js_parity.py), which runs the JS under Node.js on identical inputs (including injected Monte Carlo draws) and compares every number.
 
 ---
 
@@ -113,28 +145,37 @@ dashboard(solow, fin, MonteCarloParameters(seed=42)).savefig("dashboard.png", dp
 ## 3. The math
 
 ### Cobb-Douglas production
-\[ Y_t = K_t^{\alpha} (A_t L_t)^{1-\alpha} \]
+
+$$Y_t = K_t^{\alpha} (A_t L_t)^{1-\alpha}$$
 
 ### Capital accumulation (textbook aggregate form)
-\[ K_{t+1} = (1-\delta)K_t + s\,Y_t,\qquad L_{t+1} = L_t(1+n),\qquad A_{t+1} = A_t(1+g) \]
-Steady-state output/capital ratio: \(Y/K = \big((1+n)(1+g) - (1-\delta)\big)/s\).
+
+$$K_{t+1} = (1-\delta)K_t + s\,Y_t,\qquad L_{t+1} = L_t(1+n),\qquad A_{t+1} = A_t(1+g)$$
+
+Steady-state output/capital ratio: $Y/K = \big((1+n)(1+g) - (1-\delta)\big)/s$.
 
 ### Steady-state growth
-Aggregate output grows at the rate of effective labour: **\(g_{real} = (1+n)(1+g) − 1\)**. This closed form is what feeds the valuation. It does **not** depend on \(s, \delta, \alpha, K_0\) or \(T\) — those only shape the convergence path, which the UI shows as a diagnostic.
+
+Aggregate output grows at the rate of effective labour: $g_{real} = (1+n)(1+g) - 1$. This closed form is what feeds the valuation. It does **not** depend on $s, \delta, \alpha, K_0$ or $T$; those only shape the convergence path, which the UI shows as a diagnostic.
 
 ### Risk-free rate and CAPM
-\[ R_f = g_{real} + \pi + TP,\qquad k_e = R_f + \beta \cdot ERP \]
+
+$$R_f = g_{real} + \pi + TP,\qquad k_e = R_f + \beta \cdot ERP$$
 
 ### Justified forward P/E
-Single stage (Gordon): \(P/E = (1-b)/(k_e - g_e)\) with \(g_e = g_{nominal}\cdot\text{factor}\).
 
-Two stage (`high_growth_years = N`): earnings grow at \(g_e\) for \(N\) years, then at nominal GDP growth forever:
-\[ \frac{P_0}{E_1} = (1-b)\left[\sum_{t=1}^{N}\frac{(1+g_e)^{t-1}}{(1+k_e)^t} + \frac{(1+g_e)^{N-1}(1+g_{nom})}{(k_e-g_{nom})(1+k_e)^N}\right] \]
+Single stage (Gordon): $P/E = (1-b)/(k_e - g_e)$ with $g_e = g_{nominal}\cdot\text{factor}$.
 
-The model is **invalid** (UI flags it red, Python returns `justified_pe=None`) when the *terminal* growth rate is ≥ \(k_e\).
+Two stage (`high_growth_years = N`): earnings grow at $g_e$ for $N$ years, then at nominal GDP growth forever:
+
+$$\frac{P_0}{E_1} = (1-b)\left[\sum_{t=1}^{N}\frac{(1+g_e)^{t-1}}{(1+k_e)^t} + \frac{(1+g_e)^{N-1}(1+g_{nom})}{(k_e-g_{nom})(1+k_e)^N}\right]$$
+
+> [!IMPORTANT]
+> The model is **invalid** (UI flags it red, Python returns `justified_pe=None`) when the *terminal* growth rate is ≥ $k_e$.
 
 ### P/E duration
-\(D = -\frac{\partial (P/E)/\partial k_e}{P/E}\), in years. Single stage: \(D = 1/(k_e - g_e)\).
+
+$D = -\frac{\partial (P/E)/\partial k_e}{P/E}$, in years. Single stage: $D = 1/(k_e - g_e)$.
 
 ---
 
@@ -144,11 +185,11 @@ These were deliberate choices; each is reversible.
 
 | Question | v1 behaviour | v2 behaviour | Why |
 |---|---|---|---|
-| What is "steady-state growth"? | Final-period growth of a simulated path with `K0=10000`, `T=200` | Closed form \((1+n)(1+g)-1\) | The simulated number depended on an arbitrary `K0` (changing it to 1e6 moved real growth by 21 bp) and on `T`. The closed form is exact and the simulation is kept as a **convergence diagnostic** (`convergence_gap`, `method="simulated"`). |
-| Capital law of motion | \(K_{t+1}=(1+n+g)(K_t+sY_t-\delta K_t)\) | \(K_{t+1}=(1-\delta)K_t+sY_t\) | The v1 form gave a steady-state \(Y/K=\delta/s\) instead of the textbook \((\delta+n+g)/s\). Growth rates were unaffected; levels were not. |
+| What is "steady-state growth"? | Final-period growth of a simulated path with `K0=10000`, `T=200` | Closed form $(1+n)(1+g)-1$ | The simulated number depended on an arbitrary `K0` (changing it to 1e6 moved real growth by 21 bp) and on `T`. The closed form is exact and the simulation is kept as a **convergence diagnostic** (`convergence_gap`, `method="simulated"`). |
+| Capital law of motion | $K_{t+1}=(1+n+g)(K_t+sY_t-\delta K_t)$ | $K_{t+1}=(1-\delta)K_t+sY_t$ | The v1 form gave a steady-state $Y/K=\delta/s$ instead of the textbook $(\delta+n+g)/s$. Growth rates were unaffected; levels were not. |
 | Can earnings outgrow GDP forever? | Yes, silently | Flagged (`earnings_outgrow_gdp`); bounded by the two-stage option | A perpetual factor > 1 contradicts the steady state the model just computed. |
 | Monte Carlo means | Python defaulted `g_mean=0.02` regardless of `solow.g`; JS used the slider | Both default to the point estimates | Removed a Python/JS drift. |
-| Invalid Monte Carlo draws | Dropped silently (survivorship bias) | Reported as `invalid_share`; percentiles and standard error included | The bias activates exactly near the \(g_e \ge k_e\) boundary where the model is most interesting. |
+| Invalid Monte Carlo draws | Dropped silently (survivorship bias) | Reported as `invalid_share`; percentiles and standard error included | The bias activates exactly near the $g_e \ge k_e$ boundary where the model is most interesting. |
 | Default `K0` | 10 000 | 200 | Puts the path below steady state so the convergence chart shows a classic catch-up; irrelevant to the valuation. |
 
 ---
@@ -169,11 +210,13 @@ The web UI therefore runs Monte Carlo live with the sliders; the "Run" button is
 
 ## 6. Best practices
 
-- **Only `n` and `g` move the valuation through the Solow block.** If the convergence gap is red, `T` is too short or `K0` too far from steady state for the *simulated* path to mean anything — but the valuation is unaffected because it uses the closed form.
+- **Only `n` and `g` move the valuation through the Solow block.** If the convergence gap is red, `T` is too short or `K0` too far from steady state for the *simulated* path to mean anything, but the valuation is unaffected because it uses the closed form.
 - **Watch the terminal-growth constraint.** Gordon explodes near the boundary. Use `high_growth_years` if you want stage-1 growth above nominal GDP.
 - **Use the tornado before the Monte Carlo.** At the defaults, ERP, beta, the earnings growth factor and retention dominate; `g` and inflation barely register. Calibrate std-devs where the swing is.
 - **Inversion returns `None` when unreachable.** The UI shows the reachable P/E range so you can see *why* (e.g. at the defaults no `g` in [0, 10%] reproduces an 18x multiple, but an ERP of about 3.1% does).
-- **This is a teaching/research tool.** Not investment advice.
+
+> [!WARNING]
+> **This is a teaching/research tool. Not investment advice.**
 
 ---
 
@@ -186,14 +229,31 @@ ruff check src tests && ruff format --check src tests
 mypy src
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, type-check and the full suite on Python 3.9 and 3.12 with Node 20.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type-check and the full suite on Python 3.9 and 3.12 with Node 20.
+
+### Project structure
+
+```
+├── src/economics_models/   # core.py (model) · visualization.py (Matplotlib renderers)
+├── web/                    # index.html · app.js (JS port of core.py) · observables.js · styles.css
+├── tests/                  # core, visualization, observables and JS-parity tests
+└── EconomicGrowth.ipynb    # original research notebook (historical reference)
+```
 
 ### Contributing
 
-1. Add a test in `tests/test_core.py` for any math change.
+1. Add a test in [`tests/test_core.py`](tests/test_core.py) for any math change.
 2. **Update both `src/economics_models/core.py` and `web/app.js` together.** `tests/test_js_parity.py` will fail if they drift.
 3. Run the checks above and open a PR.
 
 ## License
 
-MIT.
+MIT, as declared in [`pyproject.toml`](pyproject.toml).
+
+---
+
+<div align="center">
+
+Built by **Alan Vazquez, CFA** · [@alanvaa06](https://github.com/alanvaa06)
+
+</div>
